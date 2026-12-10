@@ -1,5 +1,6 @@
 package com.example.schedulewidget
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,12 +16,29 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
+        val action = intent.getStringExtra("action")
+
+        // Если нажали кнопку переключения дня (Сегодня/Завтра)
+        if (action == "toggle_day") {
+            val prefs = getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
+            val current = prefs.getInt("show_tomorrow", 0)
+            prefs.edit().putInt("show_tomorrow", if (current == 0) 1 else 0).apply()
+            
+            // Обновляем виджет в фоне и закрываем активити
+            lifecycleScope.launch {
+                ScheduleWidget().updateAll(this@MainActivity)
+                finish()
+            }
+            return
+        }
+
+        // Если нажали кнопку добавления ДЗ
         val lessonId = intent.getStringExtra("lesson_id")
         val lessonSubject = intent.getStringExtra("lesson_subject") ?: "Урок"
 
         setContent {
             MaterialTheme {
-                if (lessonId != null) {
+                if (action == "add_homework" && lessonId != null) {
                     var text by remember { mutableStateOf(HomeworkStorage.get(this, lessonId)) }
                     val scope = rememberCoroutineScope()
 
@@ -53,13 +71,14 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 } else {
+                    // Заглушка, если открыли само приложение
                     Column(
                         modifier = Modifier.fillMaxSize().padding(24.dp),
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text("Приложение установлено!", style = MaterialTheme.typography.headlineMedium)
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Закрой это окно, зайди на рабочий стол, зажми пустое место и выбери 'Виджеты'. Найди виджет 'Расписание' и добавь его на экран.")
+                        Text("Закрой это окно и добавь виджет на рабочий стол.")
                     }
                 }
             }
