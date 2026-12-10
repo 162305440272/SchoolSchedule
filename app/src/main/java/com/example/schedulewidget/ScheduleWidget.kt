@@ -1,38 +1,36 @@
 package com.example.schedulewidget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.action.ActionCallback
+import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.action.actionStartBroadcastReceiver
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.unit.ColorProvider
 
 class ScheduleWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Читаем настройку, какой день показывать (0 - сегодня, 1 - завтра)
         val prefs = context.getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
         val showTomorrow = prefs.getInt("show_tomorrow", 0) == 1
-        
+
         val todayIdx = ScheduleData.getTodayIndex()
         val tomorrowIdx = if (todayIdx == 7) 1 else todayIdx + 1
-        
-        // Выбираем день для отображения
+
         val displayIdx = if (showTomorrow) tomorrowIdx else todayIdx
         val lessons = ScheduleData.schedule[displayIdx] ?: emptyList()
         val dayName = ScheduleData.daysOfWeek[displayIdx - 1]
@@ -44,7 +42,6 @@ class ScheduleWidget : GlanceAppWidget() {
                     .background(ColorProvider(Color(0xFFF0F0F0)))
                     .padding(12.dp)
             ) {
-                // Шапка с названием дня и кнопкой переключения
                 Row(
                     modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -55,12 +52,19 @@ class ScheduleWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.defaultWeight()
                     )
                     
-                    // Кнопка переключения
+                    // Кнопка переключения дня
                     Box(
                         modifier = GlanceModifier
                             .background(ColorProvider(Color(0xFFE0E0E0)))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
-                            .clickable(actionStartBroadcastReceiver<ToggleDayReceiver>())
+                            .clickable(object : ActionCallback {
+                                override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+                                    val p = context.getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
+                                    val current = p.getInt("show_tomorrow", 0)
+                                    p.edit().putInt("show_tomorrow", if (current == 0) 1 else 0).apply()
+                                    ScheduleWidget().updateAll(context)
+                                }
+                            })
                     ) {
                         Text(
                             text = if (showTomorrow) "⬅️ Сегодня" else "Завтра ➡️",
@@ -69,7 +73,6 @@ class ScheduleWidget : GlanceAppWidget() {
                     }
                 }
                 
-                // Список уроков на выбранный день
                 if (lessons.isEmpty()) {
                     Text("Уроков нет 🎉", style = TextStyle(color = ColorProvider(Color.Gray)))
                 } else {
@@ -107,18 +110,22 @@ class ScheduleWidget : GlanceAppWidget() {
                     )
                 }
             }
+            
+            // Кнопка добавления ДЗ
             Box(
                 modifier = GlanceModifier
                     .background(ColorProvider(Color(0xFFE0E0E0)))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .clickable(
-                        actionStartActivity<MainActivity>(
-                            actionParametersOf(
-                                ActionParameters.Key<String>("lesson_id") to lesson.id,
-                                ActionParameters.Key<String>("lesson_subject") to lesson.subject
-                            )
-                        )
-                    )
+                    .clickable(object : ActionCallback {
+                        override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+                            val intent = Intent(context, MainActivity::class.java).apply {
+                                putExtra("lesson_id", lesson.id)
+                                putExtra("lesson_subject", lesson.subject)
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                            }
+                            context.startActivity(intent)
+                        }
+                    })
             ) {
                 Text("➕ ДЗ", style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.Black)))
             }
