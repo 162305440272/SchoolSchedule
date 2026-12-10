@@ -1,14 +1,13 @@
 package com.example.schedulewidget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionStartActivity
@@ -41,7 +40,6 @@ class ScheduleWidget : GlanceAppWidget() {
                     .background(ColorProvider(Color(0xFFF0F0F0)))
                     .padding(12.dp)
             ) {
-                // Шапка с названием дня и кнопкой переключения
                 Row(
                     modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -52,18 +50,17 @@ class ScheduleWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.defaultWeight()
                     )
                     
-                    // Кнопка переключения дня (открывает MainActivity со спец. сигналом)
+                    // Формируем Intent для переключения дня
+                    val toggleIntent = Intent(context, MainActivity::class.java).apply {
+                        putExtra("action", "toggle_day")
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+
                     Box(
                         modifier = GlanceModifier
                             .background(ColorProvider(Color(0xFFE0E0E0)))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
-                            .clickable(
-                                actionStartActivity<MainActivity>(
-                                    actionParametersOf(
-                                        ActionParameters.Key<String>("action") to "toggle_day"
-                                    )
-                                )
-                            )
+                            .clickable(actionStartActivity(toggleIntent))
                     ) {
                         Text(
                             text = if (showTomorrow) "⬅️ Сегодня" else "Завтра ➡️",
@@ -77,7 +74,7 @@ class ScheduleWidget : GlanceAppWidget() {
                 } else {
                     LazyColumn {
                         items(lessons) { lesson ->
-                            LessonRow(lesson)
+                            LessonRow(context, lesson)
                             Spacer(modifier = GlanceModifier.height(4.dp))
                         }
                     }
@@ -87,7 +84,7 @@ class ScheduleWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun LessonRow(lesson: Lesson) {
+    private fun LessonRow(context: Context, lesson: Lesson) {
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
@@ -102,20 +99,19 @@ class ScheduleWidget : GlanceAppWidget() {
                 )
             }
             
-            // Кнопка добавления ДЗ
+            // Формируем Intent для добавления ДЗ
+            val hwIntent = Intent(context, MainActivity::class.java).apply {
+                putExtra("action", "add_homework")
+                putExtra("lesson_id", lesson.id)
+                putExtra("lesson_subject", lesson.subject)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+
             Box(
                 modifier = GlanceModifier
                     .background(ColorProvider(Color(0xFFE0E0E0)))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .clickable(
-                        actionStartActivity<MainActivity>(
-                            actionParametersOf(
-                                ActionParameters.Key<String>("action") to "add_homework",
-                                ActionParameters.Key<String>("lesson_id") to lesson.id,
-                                ActionParameters.Key<String>("lesson_subject") to lesson.subject
-                            )
-                        )
-                    )
+                    .clickable(actionStartActivity(hwIntent))
             ) {
                 Text("➕ ДЗ", style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.Black)))
             }
