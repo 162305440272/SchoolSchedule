@@ -1,6 +1,7 @@
 package com.example.schedulewidget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -15,11 +16,10 @@ import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
+import androidx.glance.unit.ColorProvider
 
 class ScheduleWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -33,17 +33,17 @@ class ScheduleWidget : GlanceAppWidget() {
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(Color(0xFFF0F0F0))
+                    .background(ColorProvider(Color(0xFFF0F0F0)))
                     .padding(12.dp)
             ) {
                 Text(
                     text = "📅 Сегодня (${ScheduleData.daysOfWeek[todayIdx - 1]})",
-                    style = TextStyle(fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 16.sp)
+                    style = TextStyle(fontWeight = FontWeight.Bold, color = ColorProvider(Color.Black), fontSize = 16.sp)
                 )
                 Spacer(modifier = GlanceModifier.height(8.dp))
                 
                 if (todayLessons.isEmpty()) {
-                    Text("Уроков нет 🎉", style = TextStyle(color = Color.Gray))
+                    Text("Уроков нет 🎉", style = TextStyle(color = ColorProvider(Color.Gray)))
                 } else {
                     LazyColumn {
                         items(todayLessons) { lesson ->
@@ -57,12 +57,12 @@ class ScheduleWidget : GlanceAppWidget() {
                 
                 Text(
                     text = "📅 Завтра (${ScheduleData.daysOfWeek[tomorrowIdx - 1]})",
-                    style = TextStyle(fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 16.sp)
+                    style = TextStyle(fontWeight = FontWeight.Bold, color = ColorProvider(Color.Black), fontSize = 16.sp)
                 )
                 Spacer(modifier = GlanceModifier.height(8.dp))
                 
                 if (tomorrowLessons.isEmpty()) {
-                    Text("Уроков нет 🎉", style = TextStyle(color = Color.Gray))
+                    Text("Уроков нет 🎉", style = TextStyle(color = ColorProvider(Color.Gray)))
                 } else {
                     LazyColumn {
                         items(tomorrowLessons) { lesson ->
@@ -82,36 +82,36 @@ class ScheduleWidget : GlanceAppWidget() {
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .background(ColorProvider(Color.White))
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = "${lesson.time} | ${lesson.subject} (${lesson.room})",
-                    style = TextStyle(color = Color.Black, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    style = TextStyle(color = ColorProvider(Color.Black), fontWeight = FontWeight.Medium, fontSize = 13.sp)
                 )
                 if (hw.isNotEmpty()) {
                     Text(
                         text = "📝 ДЗ: $hw",
-                        style = TextStyle(color = Color(0xFF0066CC), fontSize = 12.sp)
+                        style = TextStyle(color = ColorProvider(Color(0xFF0066CC)), fontSize = 12.sp)
                     )
                 }
             }
             Box(
                 modifier = GlanceModifier
-                    .background(Color(0xFFE0E0E0))
+                    .background(ColorProvider(Color(0xFFE0E0E0)))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
                     .clickable(
-                        actionStartActivity<MainActivity>(
-                            actionParametersOf(
-                                ActionParameters.Key<String>("lesson_id") to lesson.id,
-                                ActionParameters.Key<String>("lesson_subject") to lesson.subject
-                            )
+                        actionStartActivity(
+                            Intent(context, MainActivity::class.java).apply {
+                                putExtra("lesson_id", lesson.id)
+                                putExtra("lesson_subject", lesson.subject)
+                            }
                         )
                     )
             ) {
-                Text("➕ ДЗ", style = TextStyle(fontSize = 12.sp, color = Color.Black))
+                Text("➕ ДЗ", style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.Black)))
             }
         }
     }
