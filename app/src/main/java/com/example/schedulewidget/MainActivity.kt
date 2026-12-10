@@ -10,6 +10,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -18,21 +20,19 @@ class MainActivity : ComponentActivity() {
         
         val action = intent.getStringExtra("action")
 
-        // Если нажали кнопку переключения дня (Сегодня/Завтра)
+        // Если нажали кнопку переключения дня
         if (action == "toggle_day") {
             val prefs = getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
             val current = prefs.getInt("show_tomorrow", 0)
             prefs.edit().putInt("show_tomorrow", if (current == 0) 1 else 0).apply()
             
-            // Обновляем виджет в фоне и закрываем активити
-            lifecycleScope.launch {
+            CoroutineScope(Dispatchers.Main).launch {
                 ScheduleWidget().updateAll(this@MainActivity)
                 finish()
             }
             return
         }
 
-        // Если нажали кнопку добавления ДЗ
         val lessonId = intent.getStringExtra("lesson_id")
         val lessonSubject = intent.getStringExtra("lesson_subject") ?: "Урок"
 
@@ -71,7 +71,6 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 } else {
-                    // Заглушка, если открыли само приложение
                     Column(
                         modifier = Modifier.fillMaxSize().padding(24.dp),
                         verticalArrangement = Arrangement.Center
