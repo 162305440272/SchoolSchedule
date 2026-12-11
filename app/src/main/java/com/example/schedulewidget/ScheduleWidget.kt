@@ -37,20 +37,24 @@ class ScheduleWidget : GlanceAppWidget() {
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(ColorProvider(Color(0xFFF0F0F0)))
+                    .background(ColorProvider(Color(0xFF121212))) // Темный фон
                     .padding(12.dp)
             ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Клик по названию открывает полное приложение
+                    val openAppIntent = Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+
                     Text(
                         text = if (showTomorrow) "📅 Завтра ($dayName)" else "📅 Сегодня ($dayName)",
-                        style = TextStyle(fontWeight = FontWeight.Bold, color = ColorProvider(Color.Black), fontSize = 16.sp),
-                        modifier = GlanceModifier.defaultWeight()
+                        style = TextStyle(fontWeight = FontWeight.Bold, color = ColorProvider(Color.White), fontSize = 16.sp),
+                        modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(openAppIntent))
                     )
                     
-                    // Формируем Intent для переключения дня
                     val toggleIntent = Intent(context, MainActivity::class.java).apply {
                         putExtra("action", "toggle_day")
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -58,13 +62,13 @@ class ScheduleWidget : GlanceAppWidget() {
 
                     Box(
                         modifier = GlanceModifier
-                            .background(ColorProvider(Color(0xFFE0E0E0)))
+                            .background(ColorProvider(Color(0xFF333333)))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                             .clickable(actionStartActivity(toggleIntent))
                     ) {
                         Text(
                             text = if (showTomorrow) "⬅️ Сегодня" else "Завтра ➡️",
-                            style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.Black))
+                            style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.White))
                         )
                     }
                 }
@@ -85,21 +89,36 @@ class ScheduleWidget : GlanceAppWidget() {
 
     @Composable
     private fun LessonRow(context: Context, lesson: Lesson) {
+        // Проверяем наличие домашки для подсветки
+        val hasHomework = HomeworkStorage.get(context, lesson.id).isNotEmpty()
+        
+        // Если домашка есть - делаем темно-зеленый фон, иначе - темно-серый
+        val bgColor = if (hasHomework) Color(0xFF1B3320) else Color(0xFF1E1E1E)
+        val dotColor = if (hasHomework) Color(0xFF4CAF50) else Color.Transparent
+
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .background(ColorProvider(Color.White))
+                .background(ColorProvider(bgColor))
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Зеленая точка
+            Box(
+                modifier = GlanceModifier
+                    .size(8.dp)
+                    .background(ColorProvider(dotColor))
+            ) {}
+            
+            Spacer(modifier = GlanceModifier.width(8.dp))
+
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = "${lesson.time} | ${lesson.subject} (${lesson.room})",
-                    style = TextStyle(color = ColorProvider(Color.Black), fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    style = TextStyle(color = ColorProvider(Color.White), fontWeight = FontWeight.Medium, fontSize = 13.sp)
                 )
             }
             
-            // Формируем Intent для добавления ДЗ
             val hwIntent = Intent(context, MainActivity::class.java).apply {
                 putExtra("action", "add_homework")
                 putExtra("lesson_id", lesson.id)
@@ -109,11 +128,11 @@ class ScheduleWidget : GlanceAppWidget() {
 
             Box(
                 modifier = GlanceModifier
-                    .background(ColorProvider(Color(0xFFE0E0E0)))
+                    .background(ColorProvider(Color(0xFF333333)))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
                     .clickable(actionStartActivity(hwIntent))
             ) {
-                Text("➕ ДЗ", style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.Black)))
+                Text("➕ ДЗ", style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.White)))
             }
         }
     }
