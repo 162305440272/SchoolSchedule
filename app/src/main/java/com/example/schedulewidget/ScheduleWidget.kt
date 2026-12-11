@@ -8,13 +8,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.action.actionStartBroadcastReceiver // <--- ВОТ ОН
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
@@ -23,6 +26,16 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+
+// ЭТОТ КЛАСС ПЕРЕКЛЮЧАЕТ ДЕНЬ БЕЗ ОТКРЫТИЯ ПРИЛОЖЕНИЯ И МОРГАНИЯ
+class ToggleDayAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val prefs = context.getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
+        val current = prefs.getInt("show_tomorrow", 0)
+        prefs.edit().putInt("show_tomorrow", if (current == 0) 1 else 0).apply()
+        ScheduleWidget().updateAll(context)
+    }
+}
 
 class ScheduleWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -40,7 +53,7 @@ class ScheduleWidget : GlanceAppWidget() {
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(ColorProvider(Color(0xFF121212)))
+                    .background(ColorProvider(Color(0xFF121212))) // Темный фон
                     .padding(12.dp)
             ) {
                 Row(
@@ -57,12 +70,11 @@ class ScheduleWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(openAppIntent))
                     )
                     
-                    // ТЕПЕРЬ КНОПКА ИСПОЛЬЗУЕТ ФОНОВЫЙ ПРИЕМНИК
                     Box(
                         modifier = GlanceModifier
                             .background(ColorProvider(Color(0xFF333333)))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
-                            .clickable(actionStartBroadcastReceiver<ToggleDayReceiver>())
+                            .clickable(actionRunCallback<ToggleDayAction>())
                     ) {
                         Text(
                             text = if (showTomorrow) "⬅️ Сегодня" else "Завтра ➡️",
@@ -87,12 +99,14 @@ class ScheduleWidget : GlanceAppWidget() {
 
     @Composable
     private fun LessonRow(context: Context, lesson: Lesson, isTomorrow: Boolean) {
+        // Привязка домашки к конкретной дате (Год-Месяц-День)
         val targetDate = if (isTomorrow) LocalDate.now().plusDays(1) else LocalDate.now()
         val dateString = targetDate.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
         val uniqueHwId = "${dateString}_${lesson.id}"
 
         val hasHomework = HomeworkStorage.get(context, uniqueHwId).isNotEmpty()
         
+        // Темно-зеленый фон, если есть ДЗ
         val bgColor = if (hasHomework) Color(0xFF1B3320) else Color(0xFF1E1E1E)
         val dotColor = if (hasHomework) Color(0xFF4CAF50) else Color.Transparent
 
