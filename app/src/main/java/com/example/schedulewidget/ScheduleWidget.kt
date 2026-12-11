@@ -11,7 +11,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.action.actionStartBroadcastReceiver
+import androidx.glance.appwidget.action.actionStartBroadcastReceiver // <--- ВОТ ОН
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
@@ -23,7 +23,6 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 
 class ScheduleWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -88,10 +87,9 @@ class ScheduleWidget : GlanceAppWidget() {
 
     @Composable
     private fun LessonRow(context: Context, lesson: Lesson, isTomorrow: Boolean) {
-        // Вычисляем РЕАЛЬНУЮ дату для этого урока (чтобы ДЗ не путалось между неделями)
         val targetDate = if (isTomorrow) LocalDate.now().plusDays(1) else LocalDate.now()
         val dateString = targetDate.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
-        val uniqueHwId = "${dateString}_${lesson.id}" // Уникальный ID: 20231212_pn_1
+        val uniqueHwId = "${dateString}_${lesson.id}"
 
         val hasHomework = HomeworkStorage.get(context, uniqueHwId).isNotEmpty()
         
@@ -122,7 +120,7 @@ class ScheduleWidget : GlanceAppWidget() {
             
             val hwIntent = Intent(context, MainActivity::class.java).apply {
                 putExtra("action", "add_homework")
-                putExtra("unique_hw_id", uniqueHwId) // Передаем дату!
+                putExtra("unique_hw_id", uniqueHwId)
                 putExtra("lesson_subject", lesson.subject)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
