@@ -1,0 +1,21 @@
+package com.example.schedulewidget
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+class ToggleDayReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val prefs = context.getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
+        val current = prefs.getInt("show_tomorrow", 0)
+        prefs.edit().putInt("show_tomorrow", if (current == 0) 1 else 0).apply()
+        
+        CoroutineScope(Dispatchers.IO).launch {
+            ScheduleWidget().updateAll(context)
+        }
+    }
+}
