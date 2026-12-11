@@ -27,7 +27,6 @@ import androidx.glance.unit.ColorProvider
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-// ЭТОТ КЛАСС ПЕРЕКЛЮЧАЕТ ДЕНЬ БЕЗ ОТКРЫТИЯ ПРИЛОЖЕНИЯ И МОРГАНИЯ
 class ToggleDayAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val prefs = context.getSharedPreferences("widget_prefs", Context.MODE_PRIVATE)
@@ -53,7 +52,7 @@ class ScheduleWidget : GlanceAppWidget() {
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(ColorProvider(Color(0xFF121212))) // Темный фон
+                    .background(ColorProvider(Color(0xFF121212)))
                     .padding(12.dp)
             ) {
                 Row(
@@ -99,14 +98,12 @@ class ScheduleWidget : GlanceAppWidget() {
 
     @Composable
     private fun LessonRow(context: Context, lesson: Lesson, isTomorrow: Boolean) {
-        // Привязка домашки к конкретной дате (Год-Месяц-День)
         val targetDate = if (isTomorrow) LocalDate.now().plusDays(1) else LocalDate.now()
         val dateString = targetDate.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
         val uniqueHwId = "${dateString}_${lesson.id}"
 
         val hasHomework = HomeworkStorage.get(context, uniqueHwId).isNotEmpty()
         
-        // Темно-зеленый фон, если есть ДЗ
         val bgColor = if (hasHomework) Color(0xFF1B3320) else Color(0xFF1E1E1E)
         val dotColor = if (hasHomework) Color(0xFF4CAF50) else Color.Transparent
 
