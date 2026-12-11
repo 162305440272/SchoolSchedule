@@ -11,6 +11,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.action.actionStartBroadcastReceiver
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
@@ -20,6 +21,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 
 class ScheduleWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -37,14 +41,13 @@ class ScheduleWidget : GlanceAppWidget() {
             Column(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(ColorProvider(Color(0xFF121212))) // Темный фон
+                    .background(ColorProvider(Color(0xFF121212)))
                     .padding(12.dp)
             ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Клик по названию открывает полное приложение
                     val openAppIntent = Intent(context, MainActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     }
@@ -55,16 +58,12 @@ class ScheduleWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(openAppIntent))
                     )
                     
-                    val toggleIntent = Intent(context, MainActivity::class.java).apply {
-                        putExtra("action", "toggle_day")
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    }
-
+                    // ТЕПЕРЬ КНОПКА ИСПОЛЬЗУЕТ ФОНОВЫЙ ПРИЕМНИК
                     Box(
                         modifier = GlanceModifier
                             .background(ColorProvider(Color(0xFF333333)))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
-                            .clickable(actionStartActivity(toggleIntent))
+                            .clickable(actionStartBroadcastReceiver<ToggleDayReceiver>())
                     ) {
                         Text(
                             text = if (showTomorrow) "⬅️ Сегодня" else "Завтра ➡️",
@@ -78,7 +77,7 @@ class ScheduleWidget : GlanceAppWidget() {
                 } else {
                     LazyColumn {
                         items(lessons) { lesson ->
-                            LessonRow(context, lesson)
+                            LessonRow(context, lesson, showTomorrow)
                             Spacer(modifier = GlanceModifier.height(4.dp))
                         }
                     }
@@ -88,11 +87,14 @@ class ScheduleWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun LessonRow(context: Context, lesson: Lesson) {
-        // Проверяем наличие домашки для подсветки
-        val hasHomework = HomeworkStorage.get(context, lesson.id).isNotEmpty()
+    private fun LessonRow(context: Context, lesson: Lesson, isTomorrow: Boolean) {
+        // Вычисляем РЕАЛЬНУЮ дату для этого урока (чтобы ДЗ не путалось между неделями)
+        val targetDate = if (isTomorrow) LocalDate.now().plusDays(1) else LocalDate.now()
+        val dateString = targetDate.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+        val uniqueHwId = "${dateString}_${lesson.id}" // Уникальный ID: 20231212_pn_1
+
+        val hasHomework = HomeworkStorage.get(context, uniqueHwId).isNotEmpty()
         
-        // Если домашка есть - делаем темно-зеленый фон, иначе - темно-серый
         val bgColor = if (hasHomework) Color(0xFF1B3320) else Color(0xFF1E1E1E)
         val dotColor = if (hasHomework) Color(0xFF4CAF50) else Color.Transparent
 
@@ -103,7 +105,6 @@ class ScheduleWidget : GlanceAppWidget() {
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Зеленая точка
             Box(
                 modifier = GlanceModifier
                     .size(8.dp)
@@ -121,7 +122,7 @@ class ScheduleWidget : GlanceAppWidget() {
             
             val hwIntent = Intent(context, MainActivity::class.java).apply {
                 putExtra("action", "add_homework")
-                putExtra("lesson_id", lesson.id)
+                putExtra("unique_hw_id", uniqueHwId) // Передаем дату!
                 putExtra("lesson_subject", lesson.subject)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
